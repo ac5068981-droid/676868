@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Red Button Ultra Relax</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: white;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            transition: background-color 1s;
+        }
+
+        #ui { text-align: center; margin-bottom: 20px; pointer-events: none; }
+        
+        #speech-bubble { 
+            height: 40px; 
+            color: #ff4444; 
+            font-weight: bold; 
+            font-size: 1.5rem; 
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+        }
+
+        #money-display { font-size: 3.5rem; margin: 0; color: #222; }
+
+        #click-button {
+            width: 180px;
+            height: 180px;
+            background-color: #ff0000;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #cc0000;
+            outline: none;
+            transition: transform 0.05s;
+            z-index: 100;
+        }
+
+        #click-button:active {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 #cc0000;
+        }
+
+        #shop {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .upgrade-btn {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 5px;
+            transition: 0.2s;
+        }
+
+        .upgrade-btn:hover:not(:disabled) { background: #f9f9f9; border-color: #333; }
+        .upgrade-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .info { color: #999; font-size: 0.8rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <div id="speech-bubble"></div>
+        <h1 id="money-display">$0</h1>
+        <div id="stats">Cliques: <span id="total-clicks">0</span></div>
+    </div>
+
+    <button id="click-button"></button>
+
+    <div id="shop">
+        <button id="up1" class="upgrade-btn">Toque Macio ($20)</button>
+        <button id="up2" class="upgrade-btn">Eco Relaxante ($150)</button>
+        <button id="up3" class="upgrade-btn">Fonte Zen ($1000)</button>
+        <button id="up4" class="upgrade-btn">Mestre Jubileu ($5000)</button>
+    </div>
+    
+    <div class="info">Meta: $1.000.000 para transcender</div>
+
+    <script>
+        let money = 0;
+        let totalClicks = 0;
+        let perClick = 1;
+        let autoIncome = 0;
+        let audioIniciado = false;
+
+        const bubble = document.getElementById('speech-bubble');
+        const moneyText = document.getElementById('money-display');
+        const clicksText = document.getElementById('total-clicks');
+
+        // --- SISTEMA DE ÁUDIO RELAXANTE ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playZenNote() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const panner = audioCtx.createStereoPanner();
+            
+            // Notas da escala de Fá Maior (muito relaxante)
+            const freqs = [174.61, 196.00, 220.00, 261.63, 329.63];
+            osc.frequency.setValueAtTime(freqs[Math.floor(Math.random() * freqs.length)], audioCtx.currentTime);
+            osc.type = 'sine';
+
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.03, audioCtx.currentTime + 2);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 6);
+            
+            panner.pan.setValueAtTime((Math.random() * 2) - 1, audioCtx.currentTime);
+
+            osc.connect(gain).connect(panner).connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 6);
+            
+            setTimeout(playZenNote, 3000 + Math.random() * 2000);
+        }
+
+        // --- LÓGICA DO JOGO ---
+        function talk(msg) {
+            bubble.innerText = msg;
+            setTimeout(() => { if(bubble.innerText === msg) bubble.innerText = ""; }, 3000);
+        }
+
+        function checkTriggers() {
+            // Falas por Cliques
+            if (totalClicks === 10) talk("Jubileu");
+            if (totalClicks === 50) talk("Arroz com farinha");
+            if (totalClicks === 300) talk("67");
+            if (totalClicks === 1000) talk("Você é poderoso");
+
+            // Novas falas por Dinheiro (apenas uma vez ao atingir o valor exato ou passar dele)
+            // Usei uma lógica para não repetir a fala toda hora
+            if (Math.floor(money) >= 500 && Math.floor(money) < 510) talk("jure meu caga meu");
+            if (Math.floor(money) >= 1000 && Math.floor(money) < 1010) talk("arroz com farinha supremo");
+            if (Math.floor(money) >= 2000 && Math.floor(money) < 2010) talk("bandido quer 67 resenha");
+
+            // Zerar o jogo em 1.000.000
+            if (money >= 1000000) {
+                alert("Você atingiu a paz total. O jogo será reiniciado.");
+                location.reload();
+            }
+        }
+
+        function updateUI() {
+            moneyText.innerText = "$" + Math.floor(money).toLocaleString();
+            clicksText.innerText = totalClicks;
+
+            document.getElementById('up1').disabled = money < 20;
+            document.getElementById('up2').disabled = money < 150;
+            document.getElementById('up3').disabled = money < 1000;
+            document.getElementById('up4').disabled = money < 5000;
+        }
+
+        document.getElementById('click-button').addEventListener('click', () => {
+            if (!audioIniciado) {
+                audioIniciado = true;
+                audioCtx.resume();
+                playZenNote();
+                playZenNote(); // Duas camadas para ser mais rico
+            }
+
+            money += perClick;
+            totalClicks++;
+            checkTriggers();
+            updateUI();
+        });
+
+        // Upgrades
+        document.getElementById('up1').onclick = () => { if(money>=20){ money-=20; perClick+=3; updateUI(); }};
+        document.getElementById('up2').onclick = () => { if(money>=150){ money-=150; autoIncome+=10; updateUI(); }};
+        document.getElementById('up3').onclick = () => { if(money>=1000){ money-=1000; autoIncome+=60; updateUI(); }};
+        document.getElementById('up4').onclick = () => { if(money>=5000){ money-=5000; perClick+=100; updateUI(); }};
+
+        // Renda Automática
+        setInterval(() => {
+            if (autoIncome > 0) {
+                money += (autoIncome / 10);
+                updateUI();
+                if (Math.floor(money) % 500 === 0) checkTriggers(); // Checa falas durante ganho passivo
+            }
+        }, 100);
+
+        updateUI();
+    </script>
+</body>
+</html>
